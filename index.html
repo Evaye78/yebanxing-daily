@@ -1,0 +1,2904 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="叶半醒日更" />
+  <meta name="theme-color" content="#faf7f2">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="icon" href="./icon-192.png">
+  <title>叶半醒 · 极简杂志风日常复盘卡片生成器</title>
+  <style>
+    /* ==========================================================================
+       1. Design Tokens & Base Reset (100% Offline, Zero External Dependencies)
+       ========================================================================== */
+    :root {
+      --bg: #f3f2ef;
+      --surface: #ffffff;
+      --surface-soft: #f7f6f3;
+      --border: #e5e3dc;
+      --border-soft: #efede7;
+      --text: #1c1c1e;
+      --text-muted: #6c6a65;
+      --text-subtle: #92908a;
+      --amber: #c88a00;
+      --amber-bg: rgba(200, 138, 0, 0.11);
+      --amber-border: rgba(200, 138, 0, 0.30);
+      --danger: #d93829;
+      --radius-lg: 15px;
+      --radius-md: 11px;
+      --radius-sm: 8px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "SF Pro Text", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    input, textarea {
+      font-family: var(--font-sans);
+      font-size: 14px;
+      color: var(--text);
+    }
+
+    button {
+      font-family: var(--font-sans);
+      cursor: pointer;
+      border: none;
+      background: none;
+      padding: 0;
+      color: inherit;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    textarea:focus-visible,
+    a:focus-visible {
+      outline: 2px solid var(--amber);
+      outline-offset: 2px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ==========================================================================
+       2. Unified Sticky Shell (Prevents Mobile Topbar/Tab Overlap)
+       ========================================================================== */
+    .sticky-shell {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar {
+      padding: 10px 16px;
+    }
+
+    .topbar-inner {
+      max-width: 1140px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: #faf7f2;
+      border: 1px solid rgba(0, 0, 0, 0.12);
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .brand-icon::before {
+      content: "";
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      right: 4px;
+      height: 11px;
+      border-radius: 3px;
+      background: linear-gradient(135deg, #2c2117, #6d5033);
+    }
+
+    .brand-icon::after {
+      content: "";
+      position: absolute;
+      bottom: 5px;
+      left: 4px;
+      width: 12px;
+      height: 3px;
+      border-radius: 2px;
+      background: var(--amber);
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-subtle);
+      font-family: var(--font-mono);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-top {
+      min-height: 34px;
+      padding: 0 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+      transition: background-color 0.14s, color 0.14s;
+    }
+
+    .btn-top:hover {
+      color: var(--text);
+      background: #eceae3;
+    }
+
+    .btn-top-amber {
+      background: var(--amber-bg);
+      color: #8a5f00;
+      border-color: var(--amber-border);
+    }
+
+    .btn-top-amber:hover {
+      background: rgba(200, 138, 0, 0.19);
+      color: #6f4c00;
+    }
+
+    .btn-top-dark {
+      background: var(--text);
+      color: #ffffff;
+      border-color: var(--text);
+    }
+
+    .btn-top-dark:hover {
+      background: #333336;
+      color: #ffffff;
+    }
+
+    .mobile-tabs {
+      display: none;
+    }
+
+    /* ==========================================================================
+       3. Responsive 2-Column Workspace
+       ========================================================================== */
+    .main-layout {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 18px 16px calc(38px + var(--safe-bottom));
+      display: grid;
+      grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .editor-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .preview-col {
+      position: sticky;
+      top: 72px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .mobile-bottom-bar {
+      display: none;
+    }
+
+    @media (max-width: 880px), (pointer: coarse) and (max-height: 540px) {
+      /* Prevent iOS Safari forced auto-zoom on inputs smaller than 16px */
+      input, textarea {
+        font-size: 16px;
+      }
+
+      .topbar {
+        padding: 10px 12px;
+      }
+
+      .mobile-tabs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        background: transparent;
+        border-top: 1px solid var(--border-soft);
+        padding: 8px 12px;
+      }
+
+      .mobile-tab-btn {
+        min-height: 36px;
+        border-radius: 9px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text-muted);
+        background: var(--surface-soft);
+      }
+
+      .mobile-tab-btn.active {
+        background: var(--text);
+        color: #ffffff;
+      }
+
+      .main-layout {
+        grid-template-columns: 1fr;
+        gap: 14px;
+        padding: 12px 12px calc(92px + var(--safe-bottom));
+      }
+
+      .preview-col {
+        position: static;
+      }
+
+      body[data-mobile-view="edit"] .preview-col {
+        display: none;
+      }
+
+      body[data-mobile-view="preview"] .editor-col {
+        display: none;
+      }
+
+      .desktop-export-wrap {
+        display: none !important;
+      }
+
+      .mobile-bottom-bar {
+        display: flex;
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 50;
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border-top: 1px solid var(--border);
+        padding: 10px 12px calc(10px + var(--safe-bottom));
+        gap: 10px;
+      }
+    }
+
+    /* ==========================================================================
+       4. Editor Cards & Controls
+       ========================================================================== */
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      padding: 15px;
+      border: 1px solid var(--border-soft);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.025);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .hint-text {
+      font-size: 12px;
+      color: var(--text-subtle);
+    }
+
+    .pill-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .pill-btn {
+      min-height: 38px;
+      border-radius: 9px;
+      background: var(--surface-soft);
+      border: 1.5px solid transparent;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding: 4px 8px;
+      display: inline-flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.14s ease;
+    }
+
+    .pill-btn.active {
+      background: #ffffff;
+      border-color: var(--text);
+      color: var(--text);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+    }
+
+    .theme-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 0, 0, 0.18);
+      flex-shrink: 0;
+    }
+
+    .field-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .field-row-header {
+      display: grid;
+      grid-template-columns: 1.45fr 0.75fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 520px) {
+      .field-row-2, .field-row-header {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .input-box,
+    .textarea-box {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+      line-height: 1.5;
+      outline: none;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+
+    .input-box:focus,
+    .textarea-box:focus {
+      background: #ffffff;
+      border-color: var(--text);
+    }
+
+    .textarea-box {
+      resize: vertical;
+      min-height: 70px;
+    }
+
+    .btn-hl {
+      min-height: 30px;
+      padding: 0 10px;
+      border-radius: 7px;
+      background: #fef08a;
+      color: #713f12;
+      font-size: 12px;
+      font-weight: 600;
+      transition: background-color 0.14s;
+    }
+
+    .btn-hl:hover {
+      background: #fde047;
+    }
+
+    .overflow-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(217, 56, 41, 0.10);
+      color: var(--danger);
+    }
+
+    /* Timer Banner */
+    .timer-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--amber-bg);
+      border: 1px solid var(--amber-border);
+      border-radius: var(--radius-sm);
+      padding: 8px 11px;
+      font-size: 12px;
+      color: #7c5600;
+      flex-wrap: wrap;
+    }
+
+    .timer-banner-text {
+      font-weight: 600;
+      line-height: 1.4;
+    }
+
+    .btn-sync-today {
+      min-height: 28px;
+      padding: 0 10px;
+      border-radius: 7px;
+      background: #ffffff;
+      border: 1px solid var(--amber-border);
+      color: #7c5600;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .btn-sync-today:hover {
+      background: #fffbeb;
+    }
+
+    /* Photo Bar */
+    .photo-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface-soft);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius-md);
+      padding: 7px 9px;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+
+    .photo-bar.drag-over {
+      border-color: var(--amber);
+      background: var(--amber-bg);
+    }
+
+    .photo-thumb {
+      width: 58px;
+      height: 36px;
+      border-radius: 6px;
+      object-fit: cover;
+      background: #3d2f22;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .photo-thumb.empty {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      color: #e6d5c1;
+    }
+
+    .photo-meta {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .photo-name {
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .photo-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn-sm-dark {
+      min-height: 32px;
+      padding: 0 11px;
+      border-radius: 8px;
+      background: var(--text);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .btn-sm-danger {
+      min-height: 32px;
+      padding: 0 9px;
+      border-radius: 8px;
+      background: rgba(217, 56, 41, 0.09);
+      color: var(--danger);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--text);
+      margin: 0;
+    }
+
+    /* Section Block */
+    .section-block {
+      background: var(--surface-soft);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .section-head-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .check-toggle {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid var(--amber);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 12px;
+      color: #ffffff;
+      transition: all 0.14s;
+    }
+
+    .check-toggle.checked {
+      background: var(--amber);
+    }
+
+    /* Switch */
+    .switch {
+      position: relative;
+      display: inline-flex;
+      width: 42px;
+      height: 24px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+      position: absolute;
+    }
+
+    .switch-track {
+      position: absolute;
+      inset: 0;
+      background: #d6d5cf;
+      border-radius: 999px;
+      transition: background 0.18s;
+    }
+
+    .switch-track::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 18px;
+      height: 18px;
+      background: #ffffff;
+      border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+      transition: transform 0.18s;
+    }
+
+    .switch input:checked + .switch-track {
+      background: var(--text);
+    }
+
+    .switch input:checked + .switch-track::after {
+      transform: translateX(18px);
+    }
+
+    .inline-switch-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    /* ==========================================================================
+       5. Preview Canvas & Export Actions
+       ========================================================================== */
+    .canvas-wrap {
+      width: 100%;
+      max-width: 430px;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.13), 0 2px 8px rgba(0, 0, 0, 0.06);
+      background: #ffffff;
+      line-height: 0;
+      border: 2px solid transparent;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .canvas-wrap.drag-over {
+      border-color: var(--amber);
+      box-shadow: 0 0 0 4px var(--amber-bg), 0 18px 44px rgba(0, 0, 0, 0.13);
+    }
+
+    #previewCanvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 3 / 4;
+    }
+
+    .export-actions {
+      width: 100%;
+      max-width: 430px;
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn-primary {
+      flex: 1;
+      min-height: 46px;
+      border-radius: 12px;
+      background: var(--text);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.985);
+    }
+
+    /* ==========================================================================
+       6. Export Modal, Custom Confirm Modal & Undo Toast
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(0, 0, 0, 0.62);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 440px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .modal-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .btn-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: #f2f1ec;
+      font-size: 15px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .export-tip {
+      font-size: 12px;
+      font-weight: 600;
+      color: #713f12;
+      background: #fef9c3;
+      padding: 9px 12px;
+      border-radius: 9px;
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    .export-preview-img {
+      width: 100%;
+      max-height: 54vh;
+      object-fit: contain;
+      border-radius: 8px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+      background: #f4f3ef;
+      -webkit-touch-callout: default;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .export-dl-btn {
+      flex: 1;
+      min-height: 42px;
+      border-radius: 10px;
+      background: var(--text);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .export-share-btn {
+      flex: 1;
+      min-height: 42px;
+      border-radius: 10px;
+      background: var(--surface-soft);
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .confirm-desc {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--text-muted);
+    }
+
+    .btn-danger-solid {
+      flex: 1;
+      min-height: 42px;
+      border-radius: 10px;
+      background: var(--danger);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 80px;
+      max-width: calc(100vw - 24px);
+      transform: translate(-50%, 10px);
+      background: rgba(28, 28, 30, 0.94);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 9px 16px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 120;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      white-space: nowrap;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+      pointer-events: auto;
+    }
+
+    .toast-action {
+      color: #fde047;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.12);
+    }
+  
+    @media (max-width: 880px), (pointer: coarse) and (max-height: 540px) {
+      html, body { overflow-x: clip; }
+      html { scroll-padding: 132px 0 96px; }
+      body, .mobile-bottom-bar, .modal-backdrop {
+        padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
+      }
+      .sticky-shell { padding-top: env(safe-area-inset-top); }
+      .topbar { padding: 4px 0; }
+      .topbar-inner, .top-actions, .brand { gap: 5px; }
+      .brand-icon, .brand-sub, #btnExportTop { display: none; }
+      .brand-title { font-size: 16px; }
+      .btn-top { padding: 0 8px; }
+      .mobile-tabs { padding: 5px 0; }
+      .main-layout { grid-template-columns: minmax(0, 1fr); padding-inline: 0; }
+      .field, .field-row-header > *, .field-row-2 > *, input, textarea { min-width: 0; }
+      .card-header, .field-label, .section-head-row, .modal-actions { flex-wrap: wrap; }
+      body input:not([type=checkbox]), body textarea { font-size: 16px !important; }
+      button:not(.hidden), .export-dl-btn { min-height: 44px; }
+      .mobile-bottom-bar { padding-bottom: calc(10px + var(--safe-bottom)); }
+      .modal-sheet { max-height: calc(100dvh - 36px - var(--safe-bottom) - env(safe-area-inset-top)); padding: 12px; }
+      .modal-sheet > * { flex-shrink: 0; }
+      .modal-actions > * { flex-basis: 135px; }
+      .toast { white-space: normal; bottom: calc(82px + var(--safe-bottom)); }
+      body:has(input:focus, textarea:focus) .mobile-bottom-bar { display: none; }
+      body:has(input:focus, textarea:focus) .sticky-shell { position: static; }
+    }
+    @media (max-height: 540px) {
+      .sticky-shell { position: static; }
+      .mobile-bottom-bar { position: static; }
+      .main-layout { padding-bottom: 12px; }
+    }
+  </style>
+</head>
+<body data-mobile-view="edit">
+
+  <!-- ========================================================================
+       UNIFIED STICKY TOP BAR & MOBILE TABS
+       ======================================================================== -->
+  <div class="sticky-shell">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <span class="brand-icon" aria-hidden="true"></span>
+          <div>
+            <h1 class="brand-title">叶半醒 · 日更卡片</h1>
+            <div class="brand-sub">2027.01.01 START · 365 DAYS · 1080×1440 (3:4)</div>
+          </div>
+        </div>
+
+        <div class="top-actions">
+          <button type="button" id="btnNextDay" class="btn-top btn-top-amber">下一天</button>
+          <button type="button" id="btnExportTop" class="btn-top btn-top-dark">导出 PNG</button>
+          <button type="button" id="btnReset" class="btn-top">重置示例</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- MOBILE PORTRAIT SUB-TABS -->
+    <nav class="mobile-tabs" aria-label="手机视图切换">
+      <button type="button" class="mobile-tab-btn active" data-mobile-tab="edit">✍️ 编辑内容</button>
+      <button type="button" class="mobile-tab-btn" data-mobile-tab="preview">👁️ 实时预览</button>
+    </nav>
+  </div>
+
+  <!-- ========================================================================
+       MAIN 2-COLUMN WORKSPACE
+       ======================================================================== -->
+  <main class="main-layout">
+
+    <!-- LEFT COLUMN: EDITOR -->
+    <section class="editor-col">
+
+      <!-- 1. Theme & Top Header -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">1. 视觉主题与顶部刊头</h2>
+          <button type="button" id="btnHighlightHelper" class="btn-hl">✨ 插入 ==高亮==</button>
+        </div>
+
+        <div class="pill-row">
+          <button type="button" class="pill-btn" data-theme="warm">
+            <span class="theme-dot" style="background:#FAF7F2"></span>暖白纸感
+          </button>
+          <button type="button" class="pill-btn" data-theme="white">
+            <span class="theme-dot" style="background:#FFFFFF"></span>极简苹果
+          </button>
+          <button type="button" class="pill-btn" data-theme="dark">
+            <span class="theme-dot" style="background:#18181A; border-color:rgba(255,255,255,0.28)"></span>深夜复盘
+          </button>
+        </div>
+
+        <div class="field-row-header">
+          <div class="field">
+            <label class="field-label" for="inpHeaderLeft">顶部左侧刊头</label>
+            <input type="text" id="inpHeaderLeft" class="input-box" placeholder="日拱一卒，功不唐捐" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="inpDayNum">当前天数（2027 全年 365 天）</label>
+            <input type="number" id="inpDayNum" class="input-box" min="1" max="365" step="1" inputmode="numeric" />
+          </div>
+        </div>
+
+        <div class="timer-banner">
+          <span id="timerBannerText" class="timer-banner-text">⏳ 2027.01.01 起跑 · 当前预览 DAY 001</span>
+          <button type="button" id="btnSyncToday" class="btn-sync-today">📍 定位今日</button>
+        </div>
+      </div>
+
+      <!-- 2. Photo Area -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">2. 配图与日期图注</h2>
+          <span class="hint-text">支持上传本地实拍图</span>
+        </div>
+
+        <div class="pill-row">
+          <button type="button" class="pill-btn" data-photo-mode="standard">标准横图 (420px)</button>
+          <button type="button" class="pill-btn" data-photo-mode="narrow">精巧窄条 (280px)</button>
+          <button type="button" class="pill-btn" data-photo-mode="none">纯字无图 (0px)</button>
+        </div>
+
+        <div id="photoControls" class="field" style="gap:10px;">
+          <input type="file" id="fileInput" accept="image/*" class="hidden" />
+          <div id="photoDropZone" class="photo-bar">
+            <img id="thumbImg" class="photo-thumb hidden" src="" alt="配图预览" />
+            <div id="thumbEmpty" class="photo-thumb empty">光影</div>
+            <div class="photo-meta">
+              <span id="photoName" class="photo-name">默认暖焦糖胶片光影占位图</span>
+              <span class="hint-text">点击按钮或拖拽图片到此处上传</span>
+            </div>
+            <div class="photo-actions">
+              <button type="button" id="btnUploadPhoto" class="btn-sm-dark">上传图片</button>
+              <button type="button" id="btnClearPhoto" class="btn-sm-danger hidden">清除</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="field-label">
+              <span>图片高度微调（200px–580px）</span>
+              <span id="photoHeightVal" style="font-family:var(--font-mono); color:var(--text);">420px</span>
+            </div>
+            <input type="range" id="inpPhotoHeight" min="200" max="580" step="10" value="420" />
+          </div>
+
+          <div id="cropWrap" class="field hidden">
+            <div class="field-label">
+              <span>垂直裁剪焦点</span>
+              <span id="focusYVal" style="font-family:var(--font-mono); color:var(--text);">50%</span>
+            </div>
+            <input type="range" id="inpFocusY" min="0" max="100" value="50" />
+          </div>
+        </div>
+
+        <div class="field-row-2">
+          <div class="field">
+            <label class="field-label" for="inpDateText">日期（2027.MM.DD 双向联动天数）</label>
+            <input type="text" id="inpDateText" class="input-box" placeholder="2027.01.01" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="inpPhotoMeta">右侧图注（随天数同步，留空隐藏）</label>
+            <input type="text" id="inpPhotoMeta" class="input-box" placeholder="ISSUE NO.001 · 16:9" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Three-Column Daily Review -->
+      <div class="card">
+        <div class="card-header">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <h2 class="card-title">3. 三栏极简复盘</h2>
+            <span id="overflowBadge" class="overflow-badge hidden">⚠️ 内容偏长，已截断保护</span>
+          </div>
+          <label class="inline-switch-label">
+            <span>显示圆圈勾选框</span>
+            <span class="switch">
+              <input type="checkbox" id="chkShowCircles" />
+              <span class="switch-track"></span>
+            </span>
+          </label>
+        </div>
+
+        <div class="section-block">
+          <div class="section-head-row">
+            <button type="button" class="check-toggle hidden" data-check-idx="0" title="切换勾选" aria-label="切换第 1 栏勾选"></button>
+            <input type="text" id="secTitle0" class="input-box" style="padding:6px 10px; font-weight:600;" />
+          </div>
+          <textarea id="secBody0" class="textarea-box" rows="2"></textarea>
+        </div>
+
+        <div class="section-block">
+          <div class="section-head-row">
+            <button type="button" class="check-toggle hidden" data-check-idx="1" title="切换勾选" aria-label="切换第 2 栏勾选"></button>
+            <input type="text" id="secTitle1" class="input-box" style="padding:6px 10px; font-weight:600;" />
+          </div>
+          <textarea id="secBody1" class="textarea-box" rows="2"></textarea>
+        </div>
+
+        <div class="section-block">
+          <div class="section-head-row">
+            <button type="button" class="check-toggle hidden" data-check-idx="2" title="切换勾选" aria-label="切换第 3 栏勾选"></button>
+            <input type="text" id="secTitle2" class="input-box" style="padding:6px 10px; font-weight:600;" />
+          </div>
+          <textarea id="secBody2" class="textarea-box" rows="2"></textarea>
+        </div>
+      </div>
+
+      <!-- 4. Time Ledger (Auto-Anchored Bottom) & Footer -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">4. 时间账本（自动置底）与页脚</h2>
+          <label class="inline-switch-label">
+            <span>显示时间账本</span>
+            <span class="switch">
+              <input type="checkbox" id="chkShowLedger" />
+              <span class="switch-track"></span>
+            </span>
+          </label>
+        </div>
+
+        <div id="ledgerWrap" class="field" style="gap:10px;">
+          <div class="field-row-2">
+            <div class="field">
+              <label class="field-label" for="inpLedgerFocus">有效推进 (h)</label>
+              <input type="text" id="inpLedgerFocus" class="input-box" placeholder="1.5h" inputmode="decimal" />
+            </div>
+            <div class="field">
+              <label class="field-label" for="inpLedgerDrain">刷手机黑洞 (h)</label>
+              <input type="text" id="inpLedgerDrain" class="input-box" placeholder="2.0h" inputmode="decimal" />
+            </div>
+          </div>
+          <div class="field">
+            <label class="field-label" for="inpLedgerText">时间账本完整文案（支持自定义覆盖）</label>
+            <input type="text" id="inpLedgerText" class="input-box" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="inpFooterSign">页脚左侧署名（右侧自动计算 365 天进度条）</label>
+          <input type="text" id="inpFooterSign" class="input-box" />
+        </div>
+      </div>
+
+    </section>
+
+    <!-- RIGHT COLUMN: LIVE CANVAS PREVIEW -->
+    <section class="preview-col">
+      <div id="canvasWrap" class="canvas-wrap" title="支持直接拖入照片替换配图">
+        <canvas id="previewCanvas" width="1080" height="1440"></canvas>
+      </div>
+
+      <div class="export-actions desktop-export-wrap">
+        <button type="button" id="btnExportDesktop" class="btn-primary">导出高清 PNG (1080×1440)</button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MOBILE FIXED BOTTOM EXPORT BAR -->
+  <div class="mobile-bottom-bar">
+    <button type="button" id="btnExportMobile" class="btn-primary">导出高清 PNG (1080×1440)</button>
+  </div>
+
+  <!-- ========================================================================
+       EXPORT MODAL (Direct Download + Mobile Long-Press Save + Web Share)
+       ======================================================================== -->
+  <div id="exportModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3 id="exportModalTitle" class="modal-title">高清复盘卡片已生成 (1080×1440)</h3>
+        <button type="button" id="btnCloseModal" class="btn-close" aria-label="关闭">✕</button>
+      </div>
+      <div class="export-tip">
+        📱 手机端直接 <strong>长按下方图片 → 存储到照片</strong>；电脑端可点下方按钮保存 PNG
+      </div>
+      <img id="exportPreviewImg" class="export-preview-img" src="" alt="导出卡片预览" />
+      <div class="modal-actions">
+        <button type="button" id="btnSharePng" class="export-share-btn hidden">系统分享 / 存相册</button>
+        <a id="exportDownloadLink" class="export-dl-btn" href="#" download="叶半醒_DAY001.png">下载高清 PNG</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Confirm Modal for Reset (No native confirm()) -->
+  <div id="confirmResetModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-sheet" style="max-width:360px;">
+      <div class="modal-head">
+        <h3 class="modal-title">确认重置为默认示例？</h3>
+        <button type="button" id="btnCancelReset" class="btn-close" aria-label="关闭">✕</button>
+      </div>
+      <p class="confirm-desc">
+        当前的文字、配图与时间账本将被恢复为 <strong>DAY 001</strong> 示例内容（重置后 6 秒内仍可点底部提示「撤回」）。
+      </p>
+      <div class="modal-actions">
+        <button type="button" id="btnCancelReset2" class="export-share-btn">取消</button>
+        <button type="button" id="btnConfirmReset" class="btn-danger-solid">确认重置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast with Optional Undo Action -->
+  <div id="toast" class="toast" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button type="button" id="toastAction" class="toast-action hidden"></button>
+  </div>
+
+  <!-- ========================================================================
+       100% OFFLINE CANVAS 2D ENGINE & APP LOGIC
+       ======================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'ye_banxing_daily_card_2027_v1';
+      const LEGACY_STORAGE_KEY = 'ye_banxing_daily_card_v3';
+      const PHOTO_STORAGE_KEY = 'ye_banxing_daily_photo_2027_v1';
+
+      const CHALLENGE_YEAR = 2027;
+      const MS_PER_DAY = 86400000;
+      const START_UTC = Date.UTC(CHALLENGE_YEAR, 0, 1);
+      const END_UTC = Date.UTC(CHALLENGE_YEAR, 11, 31);
+
+      const CANVAS_W = 1080;
+      const CANVAS_H = 1440;
+      const FONT_SANS = '-apple-system, BlinkMacSystemFont, "PingFang SC", "SF Pro Text", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
+      const FONT_MONO = 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
+
+      // Chinese Kinsoku Shori punctuation sets (prevent orphan marks at line edges)
+      const NO_LINE_START = new Set(Array.from('，。！？；：、）》」』】”’·…—％%),.;:!?]}'));
+      const NO_LINE_END = new Set(Array.from('（《「『【“‘([{'));
+
+      // Unicode grapheme segmenter with safe regex fallback for older WebViews
+      const graphemeSegmenter = (typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function')
+        ? new Intl.Segmenter('zh-CN', { granularity: 'grapheme' })
+        : null;
+
+      let tokenFallbackRe = null;
+      try {
+        tokenFallbackRe = new RegExp('[A-Za-z0-9._%+-]+|\\p{Extended_Pictographic}(?:\\uFE0F|\\u200D\\p{Extended_Pictographic})*|\\s+|.', 'gu');
+      } catch (err) {
+        tokenFallbackRe = /[A-Za-z0-9._%+-]+|\s+|[\uD800-\uDBFF][\uDC00-\uDFFF]|[\s\S]\uFE0F?/g;
+      }
+
+      const VALID_PHOTO_MODES = { standard: true, narrow: true, none: true };
+
+      // 3 Minimalist Editorial Themes
+      const THEMES = {
+        warm: {
+          bg: '#FAF7F2',
+          ink: '#1E1D1B',
+          bodyInk: '#2F2E2B',
+          muted: '#7B776F',
+          subtle: '#A39F96',
+          rule: '#E6E1D6',
+          dividerChar: '#D4CEC1',
+          accent: '#C88A00',
+          highlight: '#F6E5A8',
+          ledgerBg: 'rgba(30, 29, 27, 0.036)',
+          ledgerBar: '#C88A00',
+          trackBg: '#E4DFD4',
+          trackFill: '#232220',
+          grain: true
+        },
+        white: {
+          bg: '#FFFFFF',
+          ink: '#18181A',
+          bodyInk: '#2C2C2E',
+          muted: '#7E7E84',
+          subtle: '#A8A8AE',
+          rule: '#EAEAEF',
+          dividerChar: '#D8D8DF',
+          accent: '#D49400',
+          highlight: '#FEF08A',
+          ledgerBg: '#F6F6F9',
+          ledgerBar: '#D49400',
+          trackBg: '#E6E6EC',
+          trackFill: '#1C1C1E',
+          grain: false
+        },
+        dark: {
+          bg: '#18181A',
+          ink: '#F2F0EB',
+          bodyInk: '#D9D6CE',
+          muted: '#8D8B85',
+          subtle: '#63625E',
+          rule: '#2C2C30',
+          dividerChar: '#45454B',
+          accent: '#E5B043',
+          highlight: 'rgba(229, 176, 67, 0.28)',
+          ledgerBg: '#222226',
+          ledgerBar: '#E5B043',
+          trackBg: '#2E2E34',
+          trackFill: '#E5B043',
+          grain: false
+        }
+      };
+
+      // ======================================================================
+      // 2027.01.01 365-Day Timer Helpers (Bidirectional Day <-> Date Sync)
+      // ======================================================================
+      function getDateStrForDay(dayNum) {
+        const clamped = Math.max(1, Math.min(365, parseInt(dayNum, 10) || 1));
+        const d = new Date(START_UTC + (clamped - 1) * MS_PER_DAY);
+        const y = d.getUTCFullYear();
+        const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+        const day = String(d.getUTCDate()).padStart(2, '0');
+        return `${y}.${m}.${day}`;
+      }
+
+      function getDayForDateStr(str) {
+        const m = String(str || '').trim().match(/^(\d{4})[.\-/](\d{1,2})[.\-/](\d{1,2})$/);
+        if (!m) return null;
+        const y = parseInt(m[1], 10);
+        const mo = parseInt(m[2], 10);
+        const da = parseInt(m[3], 10);
+        if (y !== CHALLENGE_YEAR || mo < 1 || mo > 12 || da < 1 || da > 31) return null;
+        const utc = Date.UTC(y, mo - 1, da);
+        const check = new Date(utc);
+        if (check.getUTCFullYear() !== y || check.getUTCMonth() !== mo - 1 || check.getUTCDate() !== da) {
+          return null;
+        }
+        const diff = Math.round((utc - START_UTC) / MS_PER_DAY) + 1;
+        return diff >= 1 && diff <= 365 ? diff : null;
+      }
+
+      function getToday2027Status() {
+        const now = new Date();
+        const todayUTC = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+        if (todayUTC < START_UTC) {
+          return {
+            phase: 'before',
+            dayNum: 1,
+            dateStr: getDateStrForDay(1),
+            daysUntil: Math.round((START_UTC - todayUTC) / MS_PER_DAY)
+          };
+        }
+        if (todayUTC > END_UTC) {
+          return {
+            phase: 'after',
+            dayNum: 365,
+            dateStr: getDateStrForDay(365),
+            daysUntil: 0
+          };
+        }
+        const dayNum = Math.round((todayUTC - START_UTC) / MS_PER_DAY) + 1;
+        return {
+          phase: 'during',
+          dayNum: dayNum,
+          dateStr: getDateStrForDay(dayNum),
+          daysUntil: 0
+        };
+      }
+
+      // ======================================================================
+      // State Schema, Sanitization & Local Persistence
+      // ======================================================================
+      function createDefaultState() {
+        const initInfo = getToday2027Status();
+        const initDay = initInfo.phase === 'during' ? initInfo.dayNum : 1;
+        const padDay = String(initDay).padStart(3, '0');
+        return {
+          theme: 'warm',
+          headerLeft: '日拱一卒，功不唐捐',
+          dayNum: initDay,
+          photoMode: 'standard',
+          photoHeight: 420,
+          focusY: 50,
+          dateText: getDateStrForDay(initDay),
+          photoMeta: `ISSUE NO.${padDay} · 16:9`,
+          showCircles: false,
+          sections: [
+            {
+              title: '01｜今日输入',
+              body: '啃完《卡片笔记》一章，筛掉废话只留一句：==笔记不是用来“收藏”的，必须用自己的大白话重写一遍==。',
+              checked: false
+            },
+            {
+              title: '02｜今日卡点',
+              body: '原本只想找张封面底图，结果顺手刷了半天信息流，陷入“选图完美主义”，白耗掉 2 小时。',
+              checked: false
+            },
+            {
+              title: '03｜今日微进',
+              body: '把以后日更的复盘框彻底简化成这三栏，==5 分钟出完图直接发，不求 100 分只求不断更==。',
+              checked: true
+            }
+          ],
+          showLedger: true,
+          ledgerFocus: '1.5h',
+          ledgerDrain: '2.0h',
+          ledgerText: '⏱️ 时间账本：有效推进 1.5h ｜ 刷手机黑洞 2.0h',
+          footerSign: '叶半醒 @yemumu78'
+        };
+      }
+
+      function cloneState(st) {
+        return {
+          theme: st.theme,
+          headerLeft: st.headerLeft,
+          dayNum: st.dayNum,
+          photoMode: st.photoMode,
+          photoHeight: st.photoHeight,
+          focusY: st.focusY,
+          dateText: st.dateText,
+          photoMeta: st.photoMeta,
+          showCircles: !!st.showCircles,
+          sections: st.sections.map(function (s) {
+            return {
+              title: String(s.title || ''),
+              body: String(s.body || ''),
+              checked: !!s.checked
+            };
+          }),
+          showLedger: !!st.showLedger,
+          ledgerFocus: st.ledgerFocus,
+          ledgerDrain: st.ledgerDrain,
+          ledgerText: st.ledgerText,
+          footerSign: st.footerSign
+        };
+      }
+
+      function saveState(st) {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(st));
+        } catch (err) {
+          // Ignore storage errors in sandboxed/private environments
+        }
+      }
+
+      function loadState() {
+        const def = createDefaultState();
+        try {
+          let raw = window.localStorage.getItem(STORAGE_KEY);
+          let isMigrated = false;
+          if (!raw) {
+            raw = window.localStorage.getItem(LEGACY_STORAGE_KEY);
+            isMigrated = !!raw;
+          }
+          if (!raw) return def;
+          const p = JSON.parse(raw);
+          if (!p || typeof p !== 'object') return def;
+
+          const merged = Object.assign({}, def, p);
+          if (!THEMES[merged.theme]) merged.theme = 'warm';
+          if (!VALID_PHOTO_MODES[merged.photoMode]) merged.photoMode = 'standard';
+
+          merged.photoHeight = Math.max(200, Math.min(580, parseInt(merged.photoHeight, 10) || 420));
+          merged.focusY = Math.max(0, Math.min(100, isNaN(parseInt(merged.focusY, 10)) ? 50 : parseInt(merged.focusY, 10)));
+          merged.dayNum = Math.max(1, Math.min(365, parseInt(merged.dayNum, 10) || 1));
+
+          if (!Array.isArray(merged.sections) || merged.sections.length !== 3) {
+            merged.sections = def.sections;
+          } else {
+            merged.sections = merged.sections.map(function (sec, idx) {
+              const fallback = def.sections[idx];
+              if (!sec || typeof sec !== 'object') return Object.assign({}, fallback);
+              return {
+                title: typeof sec.title === 'string' ? sec.title : fallback.title,
+                body: typeof sec.body === 'string' ? sec.body : fallback.body,
+                checked: !!sec.checked
+              };
+            });
+          }
+
+          if (typeof merged.footerSign === 'string' && merged.footerSign.indexOf('叶半醒 · @yemumu78') !== -1) {
+            merged.footerSign = merged.footerSign.replace('叶半醒 · @yemumu78', '叶半醒 @yemumu78');
+          }
+
+          ['headerLeft', 'dateText', 'photoMeta', 'ledgerFocus', 'ledgerDrain', 'ledgerText', 'footerSign'].forEach(function (k) {
+            if (typeof merged[k] !== 'string') merged[k] = def[k];
+          });
+
+          if (isMigrated) {
+            merged.dateText = getDateStrForDay(merged.dayNum);
+            saveState(merged);
+          }
+          return merged;
+        } catch (err) {
+          return def;
+        }
+      }
+
+      function clearSavedPhoto() {
+        try {
+          window.localStorage.removeItem(PHOTO_STORAGE_KEY);
+        } catch (err) {
+          // Ignore storage errors
+        }
+      }
+
+      function saveCompressedPhoto(img, name, mimeType) {
+        try {
+          const maxDim = 1080;
+          const sw = img.naturalWidth || img.width;
+          const sh = img.naturalHeight || img.height;
+          if (!sw || !sh) return;
+          const scale = Math.min(1, maxDim / Math.max(sw, sh));
+          const off = document.createElement('canvas');
+          off.width = Math.max(1, Math.round(sw * scale));
+          off.height = Math.max(1, Math.round(sh * scale));
+          const c = off.getContext('2d');
+          if (!c) return;
+
+          let dataUrl = '';
+          if (mimeType === 'image/png') {
+            c.drawImage(img, 0, 0, off.width, off.height);
+            dataUrl = off.toDataURL('image/png');
+            if (dataUrl.length > 900000) {
+              c.fillStyle = '#FFFFFF';
+              c.fillRect(0, 0, off.width, off.height);
+              c.drawImage(img, 0, 0, off.width, off.height);
+              dataUrl = off.toDataURL('image/jpeg', 0.80);
+            }
+          } else {
+            c.drawImage(img, 0, 0, off.width, off.height);
+            dataUrl = off.toDataURL('image/jpeg', 0.82);
+          }
+
+          if (dataUrl && dataUrl.length <= 2500000) {
+            window.localStorage.setItem(PHOTO_STORAGE_KEY, JSON.stringify({
+              name: name || '已上传本地照片',
+              dataUrl: dataUrl
+            }));
+          }
+        } catch (err) {
+          // QuotaExceeded or sandboxed storage: gracefully fall back to memory only
+        }
+      }
+
+      function syncMetaIssueNo(meta, padDay) {
+        const text = String(meta || '');
+        if (/^\s*ISSUE\s*NO\.\d{1,3}/i.test(text)) {
+          return text.replace(/ISSUE\s*NO\.\d{1,3}/i, `ISSUE NO.${padDay}`);
+        }
+        return text;
+      }
+
+      function formatDurationInput(raw) {
+        const s = String(raw || '').trim();
+        if (!s) return '0h';
+        return /^\d+(?:\.\d+)?$/.test(s) ? `${s}h` : s;
+      }
+
+      // ======================================================================
+      // Runtime State & Shared Canvas Caches
+      // ======================================================================
+      let state = loadState();
+      let uploadedImg = null;
+      let uploadedImgName = '';
+      let uploadedImgMime = '';
+      let lastFocusedInput = null;
+      let paperGrainCanvas = null;
+      let photoGrainCanvas = null;
+      let paperGrainPat = null;
+      let photoGrainPat = null;
+      let renderRafId = null;
+      let saveTimer = null;
+      let undoSnapshot = null;
+      let latestExportDataUrl = '';
+      let latestExportFilename = '叶半醒_DAY001.png';
+
+      function saveStateDebounced() {
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(function () {
+          saveState(state);
+          saveTimer = null;
+        }, 180);
+      }
+
+      function flushSaveState() {
+        if (saveTimer !== null) {
+          clearTimeout(saveTimer);
+          saveTimer = null;
+          saveState(state);
+        }
+      }
+
+      function roundRect(c, x, y, w, h, r) {
+        const rad = Math.min(r, w / 2, h / 2);
+        c.beginPath();
+        c.moveTo(x + rad, y);
+        c.arcTo(x + w, y, x + w, y + h, rad);
+        c.arcTo(x + w, y + h, x, y + h, rad);
+        c.arcTo(x, y + h, x, y, rad);
+        c.arcTo(x, y, x + w, y, rad);
+        c.closePath();
+      }
+
+      function getPaperGrain() {
+        if (paperGrainCanvas) return paperGrainCanvas;
+        const off = document.createElement('canvas');
+        off.width = 160;
+        off.height = 160;
+        const c = off.getContext('2d');
+        const img = c.createImageData(160, 160);
+        const d = img.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const v = 224 + Math.floor(Math.random() * 26);
+          d[i] = v;
+          d[i + 1] = v - 3;
+          d[i + 2] = v - 6;
+          d[i + 3] = 14;
+        }
+        c.putImageData(img, 0, 0);
+        paperGrainCanvas = off;
+        return off;
+      }
+
+      function getPhotoGrain() {
+        if (photoGrainCanvas) return photoGrainCanvas;
+        const off = document.createElement('canvas');
+        off.width = 140;
+        off.height = 140;
+        const c = off.getContext('2d');
+        const img = c.createImageData(140, 140);
+        const d = img.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const v = Math.floor(Math.random() * 255);
+          d[i] = v;
+          d[i + 1] = v;
+          d[i + 2] = v;
+          d[i + 3] = 15;
+        }
+        c.putImageData(img, 0, 0);
+        photoGrainCanvas = off;
+        return off;
+      }
+
+      // ======================================================================
+      // App Bootstrapping
+      // ======================================================================
+      function initApp() {
+        const el = {
+          canvas: document.getElementById('previewCanvas'),
+          canvasWrap: document.getElementById('canvasWrap'),
+          themeBtns: document.querySelectorAll('[data-theme]'),
+          mobileTabBtns: document.querySelectorAll('[data-mobile-tab]'),
+          btnNextDay: document.getElementById('btnNextDay'),
+          btnExportTop: document.getElementById('btnExportTop'),
+          btnReset: document.getElementById('btnReset'),
+          btnHighlightHelper: document.getElementById('btnHighlightHelper'),
+          overflowBadge: document.getElementById('overflowBadge'),
+          timerBannerText: document.getElementById('timerBannerText'),
+          btnSyncToday: document.getElementById('btnSyncToday'),
+
+          inpHeaderLeft: document.getElementById('inpHeaderLeft'),
+          inpDayNum: document.getElementById('inpDayNum'),
+
+          photoModeBtns: document.querySelectorAll('[data-photo-mode]'),
+          photoControls: document.getElementById('photoControls'),
+          photoDropZone: document.getElementById('photoDropZone'),
+          fileInput: document.getElementById('fileInput'),
+          thumbImg: document.getElementById('thumbImg'),
+          thumbEmpty: document.getElementById('thumbEmpty'),
+          photoName: document.getElementById('photoName'),
+          btnUploadPhoto: document.getElementById('btnUploadPhoto'),
+          btnClearPhoto: document.getElementById('btnClearPhoto'),
+          inpPhotoHeight: document.getElementById('inpPhotoHeight'),
+          photoHeightVal: document.getElementById('photoHeightVal'),
+          cropWrap: document.getElementById('cropWrap'),
+          inpFocusY: document.getElementById('inpFocusY'),
+          focusYVal: document.getElementById('focusYVal'),
+          inpDateText: document.getElementById('inpDateText'),
+          inpPhotoMeta: document.getElementById('inpPhotoMeta'),
+
+          chkShowCircles: document.getElementById('chkShowCircles'),
+          checkBtns: document.querySelectorAll('[data-check-idx]'),
+          secTitles: [
+            document.getElementById('secTitle0'),
+            document.getElementById('secTitle1'),
+            document.getElementById('secTitle2')
+          ],
+          secBodies: [
+            document.getElementById('secBody0'),
+            document.getElementById('secBody1'),
+            document.getElementById('secBody2')
+          ],
+
+          chkShowLedger: document.getElementById('chkShowLedger'),
+          ledgerWrap: document.getElementById('ledgerWrap'),
+          inpLedgerFocus: document.getElementById('inpLedgerFocus'),
+          inpLedgerDrain: document.getElementById('inpLedgerDrain'),
+          inpLedgerText: document.getElementById('inpLedgerText'),
+          inpFooterSign: document.getElementById('inpFooterSign'),
+
+          btnExportDesktop: document.getElementById('btnExportDesktop'),
+          btnExportMobile: document.getElementById('btnExportMobile'),
+          exportModal: document.getElementById('exportModal'),
+          exportModalTitle: document.getElementById('exportModalTitle'),
+          btnCloseModal: document.getElementById('btnCloseModal'),
+          exportPreviewImg: document.getElementById('exportPreviewImg'),
+          btnSharePng: document.getElementById('btnSharePng'),
+          exportDownloadLink: document.getElementById('exportDownloadLink'),
+          confirmResetModal: document.getElementById('confirmResetModal'),
+          btnCancelReset: document.getElementById('btnCancelReset'),
+          btnCancelReset2: document.getElementById('btnCancelReset2'),
+          btnConfirmReset: document.getElementById('btnConfirmReset'),
+          toast: document.getElementById('toast'),
+          toastText: document.getElementById('toastText'),
+          toastAction: document.getElementById('toastAction')
+        };
+
+        const ctx = el.canvas.getContext('2d');
+        let toastTimer = null;
+        let currentToastAction = null;
+
+        // Detect Web Share API file support safely
+        let canShareFiles = false;
+        try {
+          if (typeof navigator.share === 'function' && typeof navigator.canShare === 'function' && typeof File === 'function') {
+            const testFile = new File([new Uint8Array([0])], 'test.png', { type: 'image/png' });
+            canShareFiles = navigator.canShare({ files: [testFile] });
+          }
+        } catch (err) {
+          canShareFiles = false;
+        }
+        el.btnSharePng.classList.toggle('hidden', !canShareFiles);
+
+        function showToast(msg, actionOpts) {
+          el.toastText.textContent = msg;
+          clearTimeout(toastTimer);
+          if (actionOpts && typeof actionOpts.onClick === 'function') {
+            currentToastAction = actionOpts.onClick;
+            el.toastAction.textContent = actionOpts.label || '撤回';
+            el.toastAction.classList.remove('hidden');
+            toastTimer = setTimeout(function () {
+              el.toast.classList.remove('show');
+              currentToastAction = null;
+            }, actionOpts.duration || 6500);
+          } else {
+            currentToastAction = null;
+            el.toastAction.classList.add('hidden');
+            toastTimer = setTimeout(function () {
+              el.toast.classList.remove('show');
+            }, 2200);
+          }
+          el.toast.classList.add('show');
+        }
+
+        el.toastAction.addEventListener('click', function () {
+          if (typeof currentToastAction === 'function') {
+            const fn = currentToastAction;
+            currentToastAction = null;
+            el.toast.classList.remove('show');
+            clearTimeout(toastTimer);
+            fn();
+          }
+        });
+
+        function scheduleRender() {
+          if (renderRafId !== null) return;
+          renderRafId = window.requestAnimationFrame(function () {
+            renderRafId = null;
+            renderCard();
+          });
+        }
+
+        function restoreUndo() {
+          if (!undoSnapshot) return;
+          state = cloneState(undoSnapshot.state);
+          if (undoSnapshot.restorePhoto) {
+            uploadedImg = undoSnapshot.img || null;
+            uploadedImgName = undoSnapshot.imgName || '';
+            uploadedImgMime = undoSnapshot.imgMime || '';
+            if (uploadedImg && undoSnapshot.thumbSrc) {
+              el.thumbImg.src = undoSnapshot.thumbSrc;
+              saveCompressedPhoto(uploadedImg, uploadedImgName, uploadedImgMime);
+            } else {
+              el.thumbImg.removeAttribute('src');
+              clearSavedPhoto();
+            }
+          }
+          undoSnapshot = null;
+          saveState(state);
+          syncUI();
+          renderCard();
+          showToast('已撤回刚才的操作');
+        }
+
+        // ====================================================================
+        // Typography & Canvas Drawing Helpers
+        // ====================================================================
+        function splitSectionTitle(raw) {
+          const s = String(raw || '').trim();
+          const m = s.match(/^(\d{1,2})\s*[｜|·/、.]\s*(.+)$/);
+          if (m) {
+            return { num: m[1], label: m[2] };
+          }
+          return { num: '', label: s };
+        }
+
+        // Fixed clean Apple Sans SemiBold (600) with middle baseline alignment
+        function drawSectionTitle(c, rawTitle, x, y, titleSize, t) {
+          const parsed = splitSectionTitle(rawTitle);
+          const midY = y + titleSize * 0.5;
+          c.textBaseline = 'middle';
+          c.textAlign = 'left';
+
+          let cx = x;
+          if (parsed.num) {
+            const numSize = Math.round(titleSize * 0.88);
+            c.font = `500 ${numSize}px ${FONT_MONO}`;
+            c.fillStyle = t.muted;
+            c.fillText(parsed.num, cx, midY + 0.5);
+            cx += c.measureText(parsed.num).width + 12;
+
+            const divH = Math.round(titleSize * 0.68);
+            c.fillStyle = t.dividerChar;
+            c.fillRect(cx, midY - divH / 2, 1.8, divH);
+            cx += 14;
+          }
+          c.font = `600 ${titleSize}px ${FONT_SANS}`;
+          c.fillStyle = t.ink;
+          c.fillText(parsed.label, cx, midY);
+        }
+
+        function splitGraphemes(str) {
+          if (graphemeSegmenter) {
+            return Array.from(graphemeSegmenter.segment(str), function (seg) {
+              return seg.segment;
+            });
+          }
+          return Array.from(str);
+        }
+
+        function tokenizeText(str) {
+          if (graphemeSegmenter) {
+            const out = [];
+            const parts = String(str || '').split(/([A-Za-z0-9._%+-]+|\s+)/);
+            for (let i = 0; i < parts.length; i++) {
+              const part = parts[i];
+              if (!part) continue;
+              if (/^[A-Za-z0-9._%+-]+$/.test(part) || /^\s+$/.test(part)) {
+                out.push(part);
+              } else {
+                const segs = splitGraphemes(part);
+                for (let j = 0; j < segs.length; j++) out.push(segs[j]);
+              }
+            }
+            return out;
+          }
+          tokenFallbackRe.lastIndex = 0;
+          return String(str || '').match(tokenFallbackRe) || [];
+        }
+
+        function parseHighlightRuns(text) {
+          const str = String(text || '');
+          const runs = [];
+          const re = /==(.+?)==/g;
+          let last = 0;
+          let m;
+          while ((m = re.exec(str)) !== null) {
+            if (m.index > last) runs.push({ text: str.slice(last, m.index), hl: false });
+            runs.push({ text: m[1], hl: true });
+            last = re.lastIndex;
+          }
+          if (last < str.length) runs.push({ text: str.slice(last), hl: false });
+          return runs;
+        }
+
+        function wrapRuns(c, text, maxWidth) {
+          const paras = String(text || '').split(/\n/);
+          const lines = [];
+          for (let pIdx = 0; pIdx < paras.length; pIdx++) {
+            const p = paras[pIdx];
+            if (p === '') {
+              lines.push([]);
+              continue;
+            }
+            const runs = parseHighlightRuns(p);
+            let cur = [];
+            let curW = 0;
+            for (let rIdx = 0; rIdx < runs.length; rIdx++) {
+              const run = runs[rIdx];
+              const tokens = tokenizeText(run.text);
+              for (let tIdx = 0; tIdx < tokens.length; tIdx++) {
+                const tok = tokens[tIdx];
+                const w = c.measureText(tok).width;
+
+                // Split oversized ASCII token so it never overflows right margin
+                if (w > maxWidth && tok.length > 1) {
+                  const subTokens = splitGraphemes(tok);
+                  for (let sIdx = 0; sIdx < subTokens.length; sIdx++) {
+                    const sub = subTokens[sIdx];
+                    const sw = c.measureText(sub).width;
+                    if (curW + sw > maxWidth && cur.length > 0) {
+                      lines.push(cur);
+                      cur = [];
+                      curW = 0;
+                    }
+                    cur.push({ text: sub, hl: run.hl, w: sw });
+                    curW += sw;
+                  }
+                  continue;
+                }
+
+                if (curW + w > maxWidth && cur.length > 0) {
+                  if (/^\s+$/.test(tok)) continue;
+
+                  // Kinsoku: avoid closing punctuation stranded at line start
+                  if (NO_LINE_START.has(tok) && cur.length > 1) {
+                    const prev = cur[cur.length - 1];
+                    if (!/^\s+$/.test(prev.text) && !NO_LINE_START.has(prev.text)) {
+                      cur.pop();
+                      lines.push(cur);
+                      cur = [prev, { text: tok, hl: run.hl, w: w }];
+                      curW = prev.w + w;
+                      continue;
+                    }
+                  }
+
+                  // Kinsoku: avoid opening brackets/quotes stranded at line end
+                  if (cur.length > 1 && NO_LINE_END.has(cur[cur.length - 1].text)) {
+                    const prev = cur.pop();
+                    lines.push(cur);
+                    cur = [prev, { text: tok, hl: run.hl, w: w }];
+                    curW = prev.w + w;
+                    continue;
+                  }
+
+                  lines.push(cur);
+                  cur = [];
+                  curW = 0;
+                }
+                cur.push({ text: tok, hl: run.hl, w: w });
+                curW += w;
+              }
+            }
+            if (cur.length > 0) lines.push(cur);
+          }
+          return lines;
+        }
+
+        // Single-pass fillText per line for crisp kerning, unbroken Emoji & aligned highlight strips
+        function drawWrappedLines(c, lines, x, startY, fontSize, lineH, inkColor, hlColor) {
+          let y = startY;
+          c.textBaseline = 'middle';
+          c.textAlign = 'left';
+
+          for (let i = 0; i < lines.length; i++) {
+            const line = lines[i];
+            if (line.length === 0) {
+              y += Math.round(lineH * 0.48);
+              continue;
+            }
+
+            const midY = y + lineH / 2;
+            const fullStr = line.map(function (seg) { return seg.text; }).join('');
+
+            let charPos = 0;
+            let hlStart = null;
+            let hlEnd = 0;
+            const flush = function () {
+              if (hlStart !== null && hlEnd > hlStart) {
+                const startX = x + c.measureText(fullStr.slice(0, hlStart)).width;
+                const endX = x + c.measureText(fullStr.slice(0, hlEnd)).width;
+                c.fillStyle = hlColor;
+                roundRect(c, startX - 4, midY - fontSize * 0.46, (endX - startX) + 8, fontSize * 0.94, 5);
+                c.fill();
+                hlStart = null;
+                hlEnd = 0;
+              }
+            };
+            for (let j = 0; j < line.length; j++) {
+              const seg = line[j];
+              const nextPos = charPos + seg.text.length;
+              if (seg.hl) {
+                if (hlStart === null) hlStart = charPos;
+                hlEnd = nextPos;
+              } else {
+                flush();
+              }
+              charPos = nextPos;
+            }
+            flush();
+
+            c.fillStyle = inkColor;
+            c.fillText(fullStr, x, midY);
+            y += lineH;
+          }
+          return y;
+        }
+
+        function drawCheckCircle(c, cx, cy, r, checked, accentColor) {
+          c.save();
+          if (checked) {
+            c.fillStyle = accentColor;
+            c.beginPath();
+            c.arc(cx, cy, r, 0, Math.PI * 2);
+            c.fill();
+            c.strokeStyle = '#FFFFFF';
+            c.lineWidth = 3.0;
+            c.lineCap = 'round';
+            c.lineJoin = 'round';
+            c.beginPath();
+            c.moveTo(cx - r * 0.40, cy + r * 0.04);
+            c.lineTo(cx - r * 0.10, cy + r * 0.34);
+            c.lineTo(cx + r * 0.44, cy - r * 0.28);
+            c.stroke();
+          } else {
+            c.strokeStyle = accentColor;
+            c.lineWidth = 2.6;
+            c.beginPath();
+            c.arc(cx, cy, r - 1.3, 0, Math.PI * 2);
+            c.stroke();
+          }
+          c.restore();
+        }
+
+        function drawWarmCaramelPlaceholder(c, x, y, w, h, radius) {
+          c.save();
+          roundRect(c, x, y, w, h, radius);
+          c.clip();
+
+          const g = c.createLinearGradient(x, y, x + w, y + h);
+          g.addColorStop(0, '#2c2117');
+          g.addColorStop(0.42, '#5a422b');
+          g.addColorStop(0.75, '#7c5d3d');
+          g.addColorStop(1, '#322316');
+          c.fillStyle = g;
+          c.fillRect(x, y, w, h);
+
+          const sun = c.createRadialGradient(x + w * 0.78, y + h * 0.18, 12, x + w * 0.78, y + h * 0.18, w * 0.56);
+          sun.addColorStop(0, 'rgba(248, 222, 184, 0.72)');
+          sun.addColorStop(0.45, 'rgba(212, 168, 114, 0.24)');
+          sun.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          c.fillStyle = sun;
+          c.fillRect(x, y, w, h);
+
+          c.fillStyle = 'rgba(255, 240, 215, 0.08)';
+          c.beginPath();
+          c.moveTo(x + w * 0.42, y);
+          c.lineTo(x + w * 0.64, y);
+          c.lineTo(x + w * 0.36, y + h);
+          c.lineTo(x + w * 0.14, y + h);
+          c.closePath();
+          c.fill();
+
+          if (!photoGrainPat) photoGrainPat = c.createPattern(getPhotoGrain(), 'repeat');
+          if (photoGrainPat) {
+            c.fillStyle = photoGrainPat;
+            c.fillRect(x, y, w, h);
+          }
+
+          c.restore();
+        }
+
+        function drawUploadedPhoto(c, img, x, y, w, h, focusYPercent, radius) {
+          const sw0 = img.naturalWidth || img.width;
+          const sh0 = img.naturalHeight || img.height;
+          const targetR = w / h;
+          const srcR = sw0 / sh0;
+          let sx, sy, sw, sh;
+          if (srcR > targetR) {
+            sh = sh0;
+            sw = sh0 * targetR;
+            sx = (sw0 - sw) / 2;
+            sy = 0;
+          } else {
+            sw = sw0;
+            sh = sw0 / targetR;
+            sx = 0;
+            sy = (sh0 - sh) * ((focusYPercent != null ? focusYPercent : 50) / 100);
+          }
+
+          c.save();
+          roundRect(c, x, y, w, h, radius);
+          c.clip();
+          c.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+          c.restore();
+        }
+
+        // ====================================================================
+        // Main 1080×1440 Card Renderer
+        // ====================================================================
+        function renderCard() {
+          const t = THEMES[state.theme] || THEMES.warm;
+          const padX = 72;
+          const contentW = CANVAS_W - padX * 2;
+          const dayNum = Math.max(1, Math.min(365, parseInt(state.dayNum, 10) || 1));
+          const dayStr = `DAY ${String(dayNum).padStart(3, '0')} / 365`;
+
+          // 1. Background & Subtle Paper Grain
+          ctx.fillStyle = t.bg;
+          ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+          if (t.grain) {
+            if (!paperGrainPat) paperGrainPat = ctx.createPattern(getPaperGrain(), 'repeat');
+            if (paperGrainPat) {
+              ctx.fillStyle = paperGrainPat;
+              ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+            }
+          }
+
+          // 2. Top Header (Left: Column Tag | Right: DAY 001 / 365)
+          const headerY = 74;
+          ctx.fillStyle = t.ink;
+          ctx.font = `600 25px ${FONT_SANS}`;
+          ctx.textBaseline = 'middle';
+          ctx.textAlign = 'left';
+          ctx.fillText((state.headerLeft || '日拱一卒，功不唐捐').trim(), padX, headerY);
+
+          ctx.fillStyle = t.muted;
+          ctx.font = `500 23px ${FONT_MONO}`;
+          ctx.textAlign = 'right';
+          ctx.fillText(dayStr, CANVAS_W - padX, headerY);
+          ctx.textAlign = 'left';
+
+          // Top Hairline Divider
+          const topRuleY = 112;
+          ctx.strokeStyle = t.rule;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(padX, topRuleY);
+          ctx.lineTo(CANVAS_W - padX, topRuleY);
+          ctx.stroke();
+
+          // 3. Photo Area + Meta Line
+          let curY = topRuleY + 26;
+          const hasPhoto = state.photoMode !== 'none';
+          const photoH = hasPhoto ? Math.max(200, Math.min(580, parseInt(state.photoHeight, 10) || 420)) : 0;
+
+          if (hasPhoto) {
+            if (uploadedImg) {
+              drawUploadedPhoto(ctx, uploadedImg, padX, curY, contentW, photoH, state.focusY, 14);
+            } else {
+              drawWarmCaramelPlaceholder(ctx, padX, curY, contentW, photoH, 14);
+            }
+            curY += photoH + 22;
+
+            const dText = (state.dateText || '').trim();
+            const mText = (state.photoMeta || '').trim();
+            if (dText || mText) {
+              ctx.fillStyle = t.muted;
+              ctx.font = `500 21px ${FONT_MONO}`;
+              ctx.textBaseline = 'top';
+              if (dText) {
+                ctx.textAlign = 'left';
+                ctx.fillText(dText, padX, curY);
+              }
+              if (mText) {
+                ctx.textAlign = 'right';
+                ctx.fillText(mText, CANVAS_W - padX, curY);
+              }
+              ctx.textAlign = 'left';
+              curY += 54;
+            } else {
+              curY += 26;
+            }
+          } else {
+            const dText = (state.dateText || '').trim();
+            if (dText) {
+              ctx.fillStyle = t.muted;
+              ctx.font = `500 22px ${FONT_MONO}`;
+              ctx.textBaseline = 'top';
+              ctx.textAlign = 'left';
+              ctx.fillText(dText, padX, curY + 4);
+              curY += 54;
+            } else {
+              curY += 24;
+            }
+          }
+
+          // 4. Footer Chrome & 365-Day Progress Bar
+          const footerRuleY = CANVAS_H - 98;
+          ctx.strokeStyle = t.rule;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(padX, footerRuleY);
+          ctx.lineTo(CANVAS_W - padX, footerRuleY);
+          ctx.stroke();
+
+          const footerY = CANVAS_H - 56;
+          ctx.fillStyle = t.muted;
+          ctx.font = `500 21px ${FONT_SANS}`;
+          ctx.textBaseline = 'middle';
+          ctx.textAlign = 'left';
+          ctx.fillText((state.footerSign || '叶半醒 @yemumu78').trim(), padX, footerY);
+
+          const pctVal = Math.min(100, (dayNum / 365) * 100);
+          const pctStr = `${pctVal.toFixed(1)}%`;
+          ctx.font = `500 21px ${FONT_MONO}`;
+          const pctW = ctx.measureText(pctStr).width;
+
+          ctx.fillStyle = t.muted;
+          ctx.textAlign = 'right';
+          ctx.fillText(pctStr, CANVAS_W - padX, footerY);
+
+          const trackW = 112;
+          const trackH = 6;
+          const trackX = CANVAS_W - padX - pctW - 18 - trackW;
+          const trackY = footerY - trackH / 2;
+
+          ctx.fillStyle = t.trackBg;
+          roundRect(ctx, trackX, trackY, trackW, trackH, 3);
+          ctx.fill();
+
+          const fillW = Math.max(trackH, Math.round((pctVal / 100) * trackW));
+          ctx.fillStyle = t.trackFill;
+          roundRect(ctx, trackX, trackY, fillW, trackH, 3);
+          ctx.fill();
+
+          ctx.fillStyle = t.trackFill;
+          ctx.beginPath();
+          ctx.arc(trackX + 3, footerY, 4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.textAlign = 'left';
+
+          // 5. Time Ledger (Auto-Anchored Directly Above Footer Rule)
+          const hasLedger = !!state.showLedger && (state.ledgerText || '').trim().length > 0;
+          let bodyBottomLimit = footerRuleY - 34;
+
+          if (hasLedger) {
+            const ledgerFontSize = 23;
+            const ledgerLineH = 34;
+            const ledgerPadY = 13;
+            ctx.font = `500 ${ledgerFontSize}px ${FONT_SANS}`;
+            const ledgerLines = wrapRuns(ctx, state.ledgerText.trim(), contentW - 48);
+            const ledgerH = ledgerLines.length * ledgerLineH + ledgerPadY * 2;
+            const ledgerY = footerRuleY - 26 - ledgerH;
+
+            ctx.fillStyle = t.ledgerBg;
+            roundRect(ctx, padX, ledgerY, contentW, ledgerH, 10);
+            ctx.fill();
+
+            ctx.fillStyle = t.ledgerBar;
+            roundRect(ctx, padX, ledgerY, 6, ledgerH, 3);
+            ctx.fill();
+
+            ctx.font = `500 ${ledgerFontSize}px ${FONT_SANS}`;
+            drawWrappedLines(ctx, ledgerLines, padX + 24, ledgerY + ledgerPadY, ledgerFontSize, ledgerLineH, t.muted, t.highlight);
+
+            bodyBottomLimit = ledgerY - 28;
+          }
+
+          // 6. Three-Column Daily Review Body (Auto-Scaled + Safety Clip)
+          const bodyTop = curY + 8;
+          const availableH = Math.max(180, bodyBottomLimit - bodyTop);
+          const showCircles = !!state.showCircles;
+
+          const baseTitleSize = 30;
+          const baseBodySize = 31;
+
+          let scale = hasPhoto ? (photoH <= 320 ? 1.02 : 0.96) : 1.06;
+          let layout = null;
+
+          while (scale >= 0.48) {
+            const titleSize = Math.round(baseTitleSize * scale);
+            const bodySize = Math.round(baseBodySize * scale);
+            const bodyLineH = Math.round(bodySize * (scale < 0.65 ? 1.48 : 1.58));
+            const titleGap = Math.round(12 * scale);
+            const secGap = Math.round(30 * scale);
+            const indentX = showCircles ? Math.round(42 * Math.max(0.84, scale)) : 0;
+
+            ctx.font = `400 ${bodySize}px ${FONT_SANS}`;
+            const secs = state.sections.map(function (s) {
+              const rawBody = (s.body || '').trim();
+              const isPlaceholder = rawBody.length === 0;
+              const lines = wrapRuns(ctx, isPlaceholder ? '（在此输入今日记录）' : rawBody, contentW - indentX);
+              let bh = 0;
+              lines.forEach(function (l) {
+                bh += l.length === 0 ? Math.round(bodyLineH * 0.48) : bodyLineH;
+              });
+              return {
+                title: (s.title || '').trim(),
+                checked: !!s.checked,
+                isPlaceholder: isPlaceholder,
+                lines: lines,
+                h: titleSize + titleGap + bh
+              };
+            });
+
+            const totalH = secs.reduce(function (acc, s) { return acc + s.h; }, 0) + secGap * (secs.length - 1);
+            layout = {
+              titleSize: titleSize,
+              bodySize: bodySize,
+              bodyLineH: bodyLineH,
+              titleGap: titleGap,
+              secGap: secGap,
+              indentX: indentX,
+              secs: secs,
+              totalH: totalH
+            };
+
+            if (totalH <= availableH) break;
+            scale -= 0.04;
+          }
+
+          const isOverflow = layout.totalH > availableH + 2;
+          el.overflowBadge.classList.toggle('hidden', !isOverflow);
+
+          let y = bodyTop + Math.min(34, Math.max(0, Math.floor((availableH - layout.totalH) * 0.14)));
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(padX - 4, bodyTop - 6, contentW + 8, availableH + 10);
+          ctx.clip();
+
+          layout.secs.forEach(function (sec, idx) {
+            if (showCircles) {
+              const r = Math.round(11.5 * Math.min(1, scale));
+              drawCheckCircle(ctx, padX + r + 2, y + layout.titleSize * 0.50, r, sec.checked, t.accent);
+            }
+
+            drawSectionTitle(ctx, sec.title, padX + layout.indentX, y, layout.titleSize, t);
+
+            y += layout.titleSize + layout.titleGap;
+
+            ctx.font = `400 ${layout.bodySize}px ${FONT_SANS}`;
+            y = drawWrappedLines(
+              ctx,
+              sec.lines,
+              padX + layout.indentX,
+              y,
+              layout.bodySize,
+              layout.bodyLineH,
+              sec.isPlaceholder ? t.subtle : t.bodyInk,
+              t.highlight
+            );
+
+            if (idx < layout.secs.length - 1) {
+              y += layout.secGap;
+            }
+          });
+
+          ctx.restore();
+        }
+
+        // ====================================================================
+        // UI Sync
+        // ====================================================================
+        function updateTimerBanner() {
+          const info = getToday2027Status();
+          const curPad = String(Math.max(1, Math.min(365, parseInt(state.dayNum, 10) || 1))).padStart(3, '0');
+          if (info.phase === 'before') {
+            el.timerBannerText.textContent = `⏳ 距 2027.01.01 开跑还有 ${info.daysUntil} 天 · 当前预览 DAY ${curPad}`;
+          } else if (info.phase === 'during') {
+            const todayPad = String(info.dayNum).padStart(3, '0');
+            el.timerBannerText.textContent = `🟢 2027 挑战进行中 · 今日为 DAY ${todayPad} (${info.dateStr})`;
+          } else {
+            el.timerBannerText.textContent = `🏁 2027 全年 365 天挑战已收官 · 当前查看 DAY ${curPad}`;
+          }
+        }
+
+        function syncUI() {
+          el.themeBtns.forEach(function (b) {
+            b.classList.toggle('active', b.dataset.theme === state.theme);
+          });
+
+          el.inpHeaderLeft.value = state.headerLeft || '';
+          el.inpDayNum.value = state.dayNum;
+          updateTimerBanner();
+
+          el.photoModeBtns.forEach(function (b) {
+            b.classList.toggle('active', b.dataset.photoMode === state.photoMode);
+          });
+          el.photoControls.classList.toggle('hidden', state.photoMode === 'none');
+
+          const curH = Math.max(200, Math.min(580, parseInt(state.photoHeight, 10) || 420));
+          el.inpPhotoHeight.value = curH;
+          el.photoHeightVal.textContent = `${curH}px`;
+
+          const curFocusY = state.focusY != null ? state.focusY : 50;
+          el.inpFocusY.value = curFocusY;
+          el.focusYVal.textContent = `${curFocusY}%`;
+
+          if (uploadedImg) {
+            el.thumbImg.classList.remove('hidden');
+            el.thumbEmpty.classList.add('hidden');
+            el.photoName.textContent = uploadedImgName || '已上传本地照片';
+            el.btnClearPhoto.classList.remove('hidden');
+            el.cropWrap.classList.remove('hidden');
+          } else {
+            el.thumbImg.classList.add('hidden');
+            el.thumbEmpty.classList.remove('hidden');
+            el.photoName.textContent = '默认暖焦糖胶片光影占位图';
+            el.btnClearPhoto.classList.add('hidden');
+            el.cropWrap.classList.add('hidden');
+          }
+
+          el.inpDateText.value = state.dateText || '';
+          el.inpPhotoMeta.value = state.photoMeta || '';
+
+          el.chkShowCircles.checked = !!state.showCircles;
+          state.sections.forEach(function (sec, i) {
+            el.secTitles[i].value = sec.title || '';
+            el.secBodies[i].value = sec.body || '';
+            el.checkBtns[i].classList.toggle('hidden', !state.showCircles);
+            el.checkBtns[i].classList.toggle('checked', !!sec.checked);
+            el.checkBtns[i].textContent = sec.checked ? '✓' : '';
+          });
+
+          el.chkShowLedger.checked = !!state.showLedger;
+          el.ledgerWrap.classList.toggle('hidden', !state.showLedger);
+          el.inpLedgerFocus.value = state.ledgerFocus || '';
+          el.inpLedgerDrain.value = state.ledgerDrain || '';
+          el.inpLedgerText.value = state.ledgerText || '';
+          el.inpFooterSign.value = state.footerSign || '';
+        }
+
+        // ====================================================================
+        // Event Bindings
+        // ====================================================================
+        el.themeBtns.forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            state.theme = btn.dataset.theme;
+            saveState(state);
+            syncUI();
+            renderCard();
+          });
+        });
+
+        let editorScroll = 0;
+        el.mobileTabBtns.forEach(function (btn) {
+          btn.setAttribute('aria-pressed', String(btn.dataset.mobileTab === 'edit'));
+          btn.addEventListener('click', function () {
+            const view = btn.dataset.mobileTab;
+            if (view === document.body.dataset.mobileView) return;
+            if (view === 'preview') editorScroll = window.scrollY;
+            document.body.setAttribute('data-mobile-view', view);
+            el.mobileTabBtns.forEach(function (b) {
+              b.classList.toggle('active', b.dataset.mobileTab === view);
+              b.setAttribute('aria-pressed', String(b.dataset.mobileTab === view));
+            });
+            if (view === 'preview') renderCard();
+            window.scrollTo(0, view === 'preview' ? 0 : editorScroll);
+          });
+        });
+
+        function applyDayChange(nextDay, clearBody) {
+          const clamped = Math.max(1, Math.min(365, parseInt(nextDay, 10) || 1));
+          const padDay = String(clamped).padStart(3, '0');
+          state.dayNum = clamped;
+          state.dateText = getDateStrForDay(clamped);
+          state.photoMeta = syncMetaIssueNo(state.photoMeta, padDay);
+          if (clearBody) {
+            state.sections.forEach(function (s) {
+              s.body = '';
+              s.checked = false;
+            });
+          }
+          return padDay;
+        }
+
+        el.btnNextDay.addEventListener('click', function () {
+          const curDay = Math.max(1, Math.min(365, parseInt(state.dayNum, 10) || 1));
+          if (curDay >= 365) {
+            showToast('已到 2027 全年最后一天 DAY 365，未清空正文');
+            return;
+          }
+          undoSnapshot = { state: cloneState(state), restorePhoto: false };
+          const padDay = applyDayChange(curDay + 1, true);
+          saveState(state);
+          syncUI();
+          renderCard();
+          showToast(`已开启 DAY ${padDay} (${state.dateText})，正文已清空`, {
+            label: '撤回',
+            onClick: restoreUndo
+          });
+        });
+
+        el.btnSyncToday.addEventListener('click', function () {
+          const info = getToday2027Status();
+          const padDay = applyDayChange(info.dayNum, false);
+          state.dateText = info.dateStr;
+          saveState(state);
+          syncUI();
+          renderCard();
+          if (info.phase === 'before') {
+            showToast(`距 2027.01.01 开跑还有 ${info.daysUntil} 天，当前停留在 DAY 001`);
+          } else if (info.phase === 'during') {
+            showToast(`已定位至今日：DAY ${padDay} (${info.dateStr})`);
+          } else {
+            showToast('2027 挑战已收官，已定位至 DAY 365');
+          }
+        });
+
+        function closeResetModal() {
+          el.confirmResetModal.classList.add('hidden');
+        }
+
+        el.btnReset.addEventListener('click', function () {
+          el.confirmResetModal.classList.remove('hidden');
+        });
+        el.btnCancelReset.addEventListener('click', closeResetModal);
+        el.btnCancelReset2.addEventListener('click', closeResetModal);
+        el.confirmResetModal.addEventListener('click', function (e) {
+          if (e.target === el.confirmResetModal) closeResetModal();
+        });
+
+        el.btnConfirmReset.addEventListener('click', function () {
+          undoSnapshot = {
+            state: cloneState(state),
+            restorePhoto: true,
+            img: uploadedImg,
+            imgName: uploadedImgName,
+            imgMime: uploadedImgMime,
+            thumbSrc: el.thumbImg.getAttribute('src') || ''
+          };
+          state = createDefaultState();
+          uploadedImg = null;
+          uploadedImgName = '';
+          uploadedImgMime = '';
+          el.thumbImg.removeAttribute('src');
+          clearSavedPhoto();
+          saveState(state);
+          syncUI();
+          renderCard();
+          closeResetModal();
+          showToast('已重置为默认示例', {
+            label: '撤回',
+            onClick: restoreUndo
+          });
+        });
+
+        el.secBodies.concat([el.inpLedgerText]).forEach(function (inp) {
+          inp.addEventListener('focus', function () {
+            lastFocusedInput = inp;
+          });
+        });
+
+        el.btnHighlightHelper.addEventListener('mousedown', function (e) {
+          e.preventDefault();
+        });
+
+        el.btnHighlightHelper.addEventListener('click', function () {
+          const ta = (lastFocusedInput && document.body.contains(lastFocusedInput) && !lastFocusedInput.closest('.hidden'))
+            ? lastFocusedInput
+            : el.secBodies[0];
+          const val = ta.value;
+          const start = ta.selectionStart != null ? ta.selectionStart : val.length;
+          const end = ta.selectionEnd != null ? ta.selectionEnd : val.length;
+          const sel = val.slice(start, end);
+
+          if (sel) {
+            if (sel.length >= 4 && sel.startsWith('==') && sel.endsWith('==')) {
+              const unwrapped = sel.slice(2, -2);
+              ta.value = val.slice(0, start) + unwrapped + val.slice(end);
+              ta.focus();
+              ta.setSelectionRange(start, start + unwrapped.length);
+              showToast('已移除高亮标记');
+            } else if (start >= 2 && val.slice(start - 2, start) === '==' && val.slice(end, end + 2) === '==') {
+              ta.value = val.slice(0, start - 2) + sel + val.slice(end + 2);
+              ta.focus();
+              ta.setSelectionRange(start - 2, end - 2);
+              showToast('已移除高亮标记');
+            } else {
+              const wrapped = `==${sel}==`;
+              ta.value = val.slice(0, start) + wrapped + val.slice(end);
+              ta.focus();
+              ta.setSelectionRange(start + 2, end + 2);
+              showToast('已添加荧光高亮');
+            }
+          } else {
+            const placeholder = '重点金句';
+            const insert = `==${placeholder}==`;
+            ta.value = val.slice(0, start) + insert + val.slice(end);
+            ta.focus();
+            ta.setSelectionRange(start + 2, start + 2 + placeholder.length);
+            showToast('已插入 ==重点金句==，直接输入即可替换');
+          }
+          ta.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+
+        el.inpHeaderLeft.addEventListener('input', function (e) {
+          state.headerLeft = e.target.value;
+          saveStateDebounced();
+          scheduleRender();
+        });
+
+        el.inpDayNum.addEventListener('input', function (e) {
+          const v = parseInt(e.target.value, 10);
+          const nextDay = isNaN(v) ? 1 : v;
+          applyDayChange(nextDay, false);
+          el.inpDateText.value = state.dateText;
+          el.inpPhotoMeta.value = state.photoMeta;
+          updateTimerBanner();
+          saveStateDebounced();
+          scheduleRender();
+        });
+
+        el.inpDayNum.addEventListener('blur', function () {
+          el.inpDayNum.value = state.dayNum;
+        });
+
+        el.photoModeBtns.forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const m = btn.dataset.photoMode;
+            state.photoMode = m;
+            if (m === 'standard') state.photoHeight = 420;
+            if (m === 'narrow') state.photoHeight = 280;
+            saveState(state);
+            syncUI();
+            renderCard();
+          });
+        });
+
+        el.inpPhotoHeight.addEventListener('input', function (e) {
+          const h = parseInt(e.target.value, 10);
+          state.photoHeight = h;
+          state.photoMode = h <= 320 ? 'narrow' : 'standard';
+          el.photoHeightVal.textContent = `${h}px`;
+          el.photoModeBtns.forEach(function (b) {
+            b.classList.toggle('active', b.dataset.photoMode === state.photoMode);
+          });
+          saveStateDebounced();
+          scheduleRender();
+        });
+
+        el.inpFocusY.addEventListener('input', function (e) {
+          const v = parseInt(e.target.value, 10);
+          state.focusY = v;
+          el.focusYVal.textContent = `${v}%`;
+          saveStateDebounced();
+          scheduleRender();
+        });
+
+        el.btnUploadPhoto.addEventListener('click', function () {
+          el.fileInput.click();
+        });
+
+        function handleImageFile(file) {
+          if (!file || !file.type || !file.type.startsWith('image/')) {
+            showToast('请上传图片格式文件（JPG / PNG / WebP）');
+            return;
+          }
+          const reader = new FileReader();
+          reader.onerror = function () {
+            showToast('读取图片失败，请换一张重试');
+          };
+          reader.onload = function (ev) {
+            const img = new Image();
+            img.onerror = function () {
+              showToast('图片解析失败，建议先转为 JPG/PNG');
+            };
+            img.onload = function () {
+              uploadedImg = img;
+              uploadedImgName = file.name;
+              uploadedImgMime = file.type;
+              el.thumbImg.src = ev.target.result;
+              if (state.photoMode === 'none') {
+                state.photoMode = 'standard';
+                state.photoHeight = 420;
+              }
+              saveCompressedPhoto(img, file.name, file.type);
+              saveState(state);
+              syncUI();
+              renderCard();
+              showToast('照片已载入并缓存到本地');
+            };
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+        }
+
+        function loadSavedPhoto() {
+          try {
+            const raw = window.localStorage.getItem(PHOTO_STORAGE_KEY);
+            if (!raw) return;
+            const parsed = JSON.parse(raw);
+            if (!parsed || typeof parsed.dataUrl !== 'string' || parsed.dataUrl.indexOf('data:image/') !== 0) return;
+            const img = new Image();
+            img.onload = function () {
+              if (uploadedImg) return;
+              uploadedImg = img;
+              uploadedImgName = typeof parsed.name === 'string' ? parsed.name : '上次保存的配图';
+              el.thumbImg.src = parsed.dataUrl;
+              syncUI();
+              scheduleRender();
+            };
+            img.onerror = function () {
+              clearSavedPhoto();
+            };
+            img.src = parsed.dataUrl;
+          } catch (err) {
+            clearSavedPhoto();
+          }
+        }
+
+        el.fileInput.addEventListener('change', function (e) {
+          const file = e.target.files && e.target.files[0];
+          if (file) handleImageFile(file);
+          e.target.value = '';
+        });
+
+        function bindDropZone(zone) {
+          zone.addEventListener('dragover', function (e) {
+            e.preventDefault();
+            zone.classList.add('drag-over');
+          });
+          zone.addEventListener('dragleave', function () {
+            zone.classList.remove('drag-over');
+          });
+          zone.addEventListener('drop', function (e) {
+            e.preventDefault();
+            zone.classList.remove('drag-over');
+            const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+            if (file) handleImageFile(file);
+          });
+        }
+        bindDropZone(el.photoDropZone);
+        bindDropZone(el.canvasWrap);
+
+        el.btnClearPhoto.addEventListener('click', function () {
+          uploadedImg = null;
+          uploadedImgName = '';
+          uploadedImgMime = '';
+          el.thumbImg.removeAttribute('src');
+          clearSavedPhoto();
+          syncUI();
+          renderCard();
+          showToast('已恢复默认光影占位图');
+        });
+
+        el.inpDateText.addEventListener('input', function (e) {
+          state.dateText = e.target.value;
+          const mappedDay = getDayForDateStr(state.dateText);
+          if (mappedDay !== null) {
+            state.dayNum = mappedDay;
+            el.inpDayNum.value = mappedDay;
+            const padDay = String(mappedDay).padStart(3, '0');
+            state.photoMeta = syncMetaIssueNo(state.photoMeta, padDay);
+            el.inpPhotoMeta.value = state.photoMeta;
+            updateTimerBanner();
+          }
+          saveStateDebounced();
+          scheduleRender();
+        });
+
+        el.inpPhotoMeta.addEventListener('input', function (e) {
+          state.photoMeta = e.target.value;
+          saveStateDebounced();
+          scheduleRender();
+        });
+
+        el.chkShowCircles.addEventListener('change', function (e) {
+          state.showCircles = e.target.checked;
+          saveState(state);
+          syncUI();
+          renderCard();
+        });
+
+        el.checkBtns.forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const i = parseInt(btn.dataset.checkIdx, 10);
+            state.sections[i].checked = !state.sections[i].checked;
+            saveState(state);
+            syncUI();
+            renderCard();
+          });
+        });
+
+        el.secTitles.forEach(function (inp, i) {
+          inp.addEventListener('input', function (e) {
+            state.sections[i].title = e.target.value;
+            saveStateDebounced();
+            scheduleRender();
+          });
+        });
+
+        el.secBodies.forEach(function (ta, i) {
+          ta.addEventListener('input', function (e) {
+            state.sections[i].body = e.target.value;
+            saveStateDebounced();
+            scheduleRender();
+          });
+        });
+
+        el.chkShowLedger.addEventListener('change', function (e) {
+          state.showLedger = e.target.checked;
+          saveState(state);
+          syncUI();
+          renderCard();
+        });
+
+        function rebuildLedger() {
+          const f = formatDurationInput(state.ledgerFocus);
+          const d = formatDurationInput(state.ledgerDrain);
+          state.ledgerText = `⏱️ 时间账本：有效推进 ${f} ｜ 刷手机黑洞 ${d}`;
+          el.inpLedgerText.value = state.ledgerText;
+        }
+
+        el.inpLedgerFocus.addEventListener('input', function (e) {
+          state.ledgerFocus = e.target.value;
+          rebuildLedger();
+          saveStateDebounced();
+          scheduleRender();
+        });
+
+        el.inpLedgerDrain.addEventListener('input', function (e) {
+          state.ledgerDrain = e.target.value;
+          rebuildLedger();
+          saveStateDebounced();
+          scheduleRender();
+        });
+
+        el.inpLedgerText.addEventListener('input', function (e) {
+          state.ledgerText = e.target.value;
+          saveStateDebounced();
+          scheduleRender();
+        });
+
+        el.inpFooterSign.addEventListener('input', function (e) {
+          state.footerSign = e.target.value;
+          saveStateDebounced();
+          scheduleRender();
+        });
+
+        // ====================================================================
+        // Export PNG & Web Share
+        // ====================================================================
+        function handleExport() {
+          flushSaveState();
+          try {
+            renderCard();
+            const dataUrl = el.canvas.toDataURL('image/png', 1.0);
+            const dayPad = String(Math.max(1, Math.min(365, parseInt(state.dayNum, 10) || 1))).padStart(3, '0');
+            const filename = `叶半醒_DAY${dayPad}.png`;
+
+            latestExportDataUrl = dataUrl;
+            latestExportFilename = filename;
+
+            el.exportModalTitle.textContent = `DAY ${dayPad} 高清复盘卡片 (1080×1440)`;
+            el.exportPreviewImg.src = dataUrl;
+            el.exportDownloadLink.href = dataUrl;
+            el.exportDownloadLink.download = filename;
+            el.exportDownloadLink.textContent = `下载 ${filename}`;
+            el.exportModal.classList.remove('hidden');
+          } catch (err) {
+            showToast('导出失败，请检查配图或重试');
+          }
+        }
+        el.btnExportTop.addEventListener('click', handleExport);
+        el.btnExportDesktop.addEventListener('click', handleExport);
+        el.btnExportMobile.addEventListener('click', handleExport);
+
+        el.btnSharePng.addEventListener('click', async function () {
+          if (!latestExportDataUrl) return;
+          try {
+            const res = await fetch(latestExportDataUrl);
+            const blob = await res.blob();
+            const file = new File([blob], latestExportFilename, { type: 'image/png' });
+            await navigator.share({
+              files: [file],
+              title: latestExportFilename.replace(/\.png$/, '')
+            });
+          } catch (err) {
+            if (err && err.name !== 'AbortError') {
+              showToast('系统分享未完成，请长按图片保存');
+            }
+          }
+        });
+
+        function closeModal() {
+          el.exportModal.classList.add('hidden');
+        }
+        el.btnCloseModal.addEventListener('click', closeModal);
+        el.exportModal.addEventListener('click', function (e) {
+          if (e.target === el.exportModal) closeModal();
+        });
+
+        // Keyboard shortcuts & reliable persistence flush
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape') {
+            closeModal();
+            closeResetModal();
+          } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+            e.preventDefault();
+            handleExport();
+          } else if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'h') {
+            e.preventDefault();
+            el.btnHighlightHelper.click();
+          }
+        });
+
+        window.addEventListener('pagehide', flushSaveState);
+        document.addEventListener('visibilitychange', function () {
+          if (document.visibilityState === 'hidden') flushSaveState();
+        });
+
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(function () {
+            scheduleRender();
+          }).catch(function () {});
+        }
+
+        // Boot
+        syncUI();
+        renderCard();
+        loadSavedPhoto();
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initApp);
+      } else {
+        initApp();
+      }
+    })();
+  </script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+      navigator.serviceWorker.register('./sw.js').catch(function (error) {
+        console.warn('离线缓存未启用', error);
+      });
+    }
+  </script>
+</body>
+</html>
